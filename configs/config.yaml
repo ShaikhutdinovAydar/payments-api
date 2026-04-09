@@ -1,0 +1,9 @@
+db:
+  sslmode: disable
+  migrations_path: ./schema
+
+server:
+  port: "8080"
+
+log:
+  level: info
