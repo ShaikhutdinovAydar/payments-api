@@ -49,6 +49,10 @@ func New(cfg DatabaseConfig, logger *zap.SugaredLogger) (*Database, error) {
 	return &Database{db: db}, nil
 }
 
+func (d *Database) Begin() (*sql.Tx, error) {
+	return d.db.Begin()
+}
+
 func (d *Database) Exec(query string, args ...any) (sql.Result, error) {
 	return d.db.Exec(query, args...)
 }

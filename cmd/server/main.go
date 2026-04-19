@@ -8,6 +8,7 @@ import (
 	"payments-api/pkg/currency"
 	"payments-api/pkg/db"
 	"payments-api/pkg/httpserver"
+	"payments-api/pkg/kafka"
 	"payments-api/pkg/logging"
 
 	"go.uber.org/zap"
@@ -25,6 +26,8 @@ func main() {
 	}
 	defer logger.Sync()
 
+	logger.Infow("config loaded")
+
 	database, err := db.New(db.DatabaseConfig{
 		DSN:            cfg.DB.DSN(),
 		MigrationsPath: cfg.DB.MigrationsPath,
@@ -34,10 +37,45 @@ func main() {
 	}
 	defer database.Close()
 
-	currencyClient := currency.NewClient(cfg.CurrencyAPI.BaseURL, cfg.CurrencyAPI.APIKey)
+	logger.Infow("database initialized")
+
+	currencyClient := currency.NewClient(
+		cfg.CurrencyAPI.BaseURL,
+		cfg.CurrencyAPI.APIKey,
+		logger,
+	)
+
+	logger.Infow("currency client initialized")
+
+	kafkaCfg := kafka.NewKafkaConfig()
+
+	producer, err := kafka.NewProducer(
+		[]string{"kafka:9092"},
+		kafkaCfg,
+		logger,
+	)
+	if err != nil {
+		logger.Fatal("failed to create kafka producer", zap.Error(err))
+	}
+	defer producer.Close()
+
+	logger.Infow("kafka producer initialized")
 
 	repos := repository.NewRepository(database, logger)
-	svc := service.NewService(repos, currencyClient)
+
+	svc := service.NewService(repos, currencyClient, logger)
+
+	relay := service.NewRelayService(
+		repos.Payment,
+		producer,
+		5,
+		logger,
+	)
+
+	relay.StartWorkers(5)
+
+	logger.Infow("relay workers started", "count", 5)
+
 	h := handler.NewPaymentHandler(svc, logger)
 	router := handler.NewRouter(h)
 
@@ -45,7 +83,7 @@ func main() {
 		Port: cfg.Server.Port,
 	}, logger)
 
+	logger.Infow("http server starting", "port", cfg.Server.Port)
+
 	server.Run()
 }
-
-//connStr := "postgres://postgres:postgres@db:5432/payments?sslmode=disable"

@@ -12,6 +12,7 @@ type Config struct {
 	Server      ServerConfig `mapstructure:"server"`
 	Log         LogConfig    `mapstructure:"log"`
 	CurrencyAPI CurrencyAPI  `mapstructure:"currency_api"`
+	Kafka       KafkaConfig  `mapstructure:"kafka"`
 }
 
 type CurrencyAPI struct {
@@ -19,10 +20,15 @@ type CurrencyAPI struct {
 	BaseURL string `mapstructure:"base_url"`
 }
 
+type KafkaConfig struct {
+	Brokers []string `mapstructure:"brokers"`
+	Topic   string   `mapstructure:"topic"`
+}
+
 type DBConfig struct {
 	Host           string `mapstructure:"host"`
 	Port           string `mapstructure:"port"`
-	Username       string `mapstructure:"username"`
+	User           string `mapstructure:"user"`
 	Password       string `mapstructure:"password"`
 	DBName         string `mapstructure:"dbname"`
 	SSLMode        string `mapstructure:"sslmode"`
@@ -42,7 +48,7 @@ func (d DBConfig) DSN() string {
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
 		d.Host,
 		d.Port,
-		d.Username,
+		d.User,
 		d.Password,
 		d.DBName,
 		d.SSLMode,
@@ -50,33 +56,16 @@ func (d DBConfig) DSN() string {
 }
 
 func Load() (*Config, error) {
-	// config.yaml
-	viper.SetConfigName("config")
-	viper.SetConfigType("yaml")
-	viper.AddConfigPath("./configs")
+	viper.SetConfigName(".env")
+	viper.SetConfigType("env")
+	viper.AddConfigPath(".")
+	viper.AutomaticEnv()
 
 	if err := viper.ReadInConfig(); err != nil {
 		return nil, fmt.Errorf("read config file: %w", err)
 	}
 
 	// ENV
-	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-	viper.AutomaticEnv()
-
-	viper.BindEnv("db.host", "DB_HOST")
-	viper.BindEnv("db.port", "DB_PORT")
-	viper.BindEnv("db.username", "DB_USERNAME")
-	viper.BindEnv("db.password", "DB_PASSWORD")
-	viper.BindEnv("db.dbname", "DB_DBNAME")
-	viper.BindEnv("db.sslmode", "DB_SSLMODE")
-	viper.BindEnv("db.migrations_path", "DB_MIGRATIONS_PATH")
-
-	viper.BindEnv("currency_api.api_key", "CURRENCY_API_KEY")
-	viper.BindEnv("currency_api.base_url", "CURRENCY_API_BASE_URL")
-
-	viper.BindEnv("server.port", "SERVER_PORT")
-	viper.BindEnv("log.level", "LOG_LEVEL")
-
 	viper.SetDefault("log.level", "info")
 	viper.SetDefault("db.sslmode", "disable")
 	viper.SetDefault("server.port", "8080")
@@ -86,6 +75,10 @@ func Load() (*Config, error) {
 	// mapping
 	if err := viper.Unmarshal(&cfg); err != nil {
 		return nil, err
+	}
+
+	if len(cfg.Kafka.Brokers) == 1 {
+		cfg.Kafka.Brokers = strings.Split(cfg.Kafka.Brokers[0], ",")
 	}
 
 	// validation
@@ -101,7 +94,7 @@ func Load() (*Config, error) {
 	if cfg.DB.Port == "" {
 		return nil, fmt.Errorf("DB_PORT is required")
 	}
-	if cfg.DB.Username == "" {
+	if cfg.DB.User == "" {
 		return nil, fmt.Errorf("DB_USERNAME is required")
 	}
 	if cfg.DB.Password == "" {
