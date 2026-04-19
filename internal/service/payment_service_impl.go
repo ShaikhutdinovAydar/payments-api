@@ -1,27 +1,64 @@
 package service
 
 import (
+	"encoding/json"
 	"payments-api/internal/model"
 	"payments-api/internal/repository"
 	"payments-api/pkg/currency"
+
+	"go.uber.org/zap"
 )
 
 type PaymentServiceImpl struct {
 	repo           repository.PaymentRepository
 	currencyClient *currency.Client
+	logger         *zap.SugaredLogger
 }
 
-func NewPaymentService(repo repository.PaymentRepository, currencyClient *currency.Client) *PaymentServiceImpl {
+func NewPaymentService(
+	repo repository.PaymentRepository,
+	currencyClient *currency.Client,
+	logger *zap.SugaredLogger,
+) *PaymentServiceImpl {
 	return &PaymentServiceImpl{
 		repo:           repo,
 		currencyClient: currencyClient,
+		logger:         logger,
 	}
 }
 
 func (s *PaymentServiceImpl) CreatePayment(p *model.Payment) error {
+	s.logger.Infow("creating payment",
+		"user_id", p.UserID,
+		"amount", p.Amount,
+	)
+
 	p.Status = "pending"
 
-	return s.repo.Create(p)
+	payload, err := json.Marshal(map[string]interface{}{
+		"user_id": p.UserID,
+		"amount":  p.Amount,
+		"status":  p.Status,
+	})
+	if err != nil {
+		s.logger.Errorw("failed to marshal payment payload", "error", err)
+		return err
+	}
+
+	err = s.repo.CreatePaymentWithOutbox(p, payload)
+	if err != nil {
+		s.logger.Errorw("failed to create payment with outbox",
+			"user_id", p.UserID,
+			"error", err,
+		)
+		return err
+	}
+
+	s.logger.Infow("payment created successfully",
+		"payment_id", p.ID,
+	)
+
+	return nil
 }
 
 func (s *PaymentServiceImpl) GetPayment(id int64) (*model.Payment, error) {

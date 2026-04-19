@@ -4,6 +4,8 @@ import (
 	"payments-api/internal/model"
 	"payments-api/internal/repository"
 	"payments-api/pkg/currency"
+
+	"go.uber.org/zap"
 )
 
 type PaymentService interface {
@@ -19,8 +21,8 @@ type Service struct {
 	PaymentService
 }
 
-func NewService(repos *repository.Repository, currencyClient *currency.Client) *Service {
+func NewService(repos *repository.Repository, currencyClient *currency.Client, logger *zap.SugaredLogger) *Service {
 	return &Service{
-		PaymentService: NewPaymentService(repos.Payment, currencyClient),
+		PaymentService: NewPaymentService(repos.Payment, currencyClient, logger),
 	}
 }

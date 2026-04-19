@@ -9,3 +9,14 @@ type Payment struct {
 	Status    string    `json:"status" db:"status"`
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 }
+
+type OutboxEvent struct {
+	ID          int64
+	PaymentID   int64
+	Topic       string
+	Payload     []byte
+	Status      string
+	Attempts    int
+	NextRetryAt time.Time
+	CreatedAt   time.Time
+}

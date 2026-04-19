@@ -10,5 +10,6 @@ type DB interface {
 	Get(dest any, query string, args ...any) error
 	Select(dest any, query string, args ...any) error
 
+	Begin() (*sql.Tx, error)
 	Close() error
 }
