@@ -1,6 +1,8 @@
 package kafka
 
 import (
+	"errors"
+
 	"github.com/IBM/sarama"
 	"go.uber.org/zap"
 )
@@ -23,6 +25,13 @@ func NewProducer(brokers []string, cfg *sarama.Config, logger *zap.SugaredLogger
 }
 
 func (p *Producer) SendRaw(topic string, payload []byte) error {
+	if topic == "" {
+		return errors.New("kafka topic is empty")
+	}
+	if len(payload) == 0 {
+		return errors.New("kafka payload is empty")
+	}
+
 	p.logger.Infow("kafka send attempt",
 		"topic", topic,
 		"size", len(payload),
@@ -33,7 +42,7 @@ func (p *Producer) SendRaw(topic string, payload []byte) error {
 		Value: sarama.ByteEncoder(payload),
 	}
 
-	_, _, err := p.producer.SendMessage(msg)
+	partition, offset, err := p.producer.SendMessage(msg)
 	if err != nil {
 		p.logger.Errorw("kafka send failed",
 			"topic", topic,
@@ -44,6 +53,8 @@ func (p *Producer) SendRaw(topic string, payload []byte) error {
 
 	p.logger.Infow("kafka message sent",
 		"topic", topic,
+		"partition", partition,
+		"offset", offset,
 	)
 
 	return nil

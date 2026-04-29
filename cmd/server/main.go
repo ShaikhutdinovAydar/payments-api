@@ -10,6 +10,7 @@ import (
 	"payments-api/pkg/httpserver"
 	"payments-api/pkg/kafka"
 	"payments-api/pkg/logging"
+	"time"
 
 	"go.uber.org/zap"
 )
@@ -48,21 +49,33 @@ func main() {
 	logger.Infow("currency client initialized")
 
 	kafkaCfg := kafka.NewKafkaConfig()
+	var producer *kafka.Producer
+	for i := 0; i <= 10; i++ {
+		producer, err = kafka.NewProducer(
+			cfg.Kafka.Brokers,
+			kafkaCfg,
+			logger,
+		)
 
-	producer, err := kafka.NewProducer(
-		[]string{"kafka:9092"},
-		kafkaCfg,
-		logger,
-	)
+		if err != nil {
+			break
+		}
+
+		logger.Warnw("failed to create kafka producer, retrying",
+			"attempt", i,
+			"error", err,
+		)
+
+		time.Sleep(time.Second * 3)
+	}
+
 	if err != nil {
 		logger.Fatal("failed to create kafka producer", zap.Error(err))
 	}
 	defer producer.Close()
-
 	logger.Infow("kafka producer initialized")
 
 	repos := repository.NewRepository(database, logger)
-
 	svc := service.NewService(repos, currencyClient, logger)
 
 	relay := service.NewRelayService(
@@ -71,9 +84,7 @@ func main() {
 		5,
 		logger,
 	)
-
 	relay.StartWorkers(5)
-
 	logger.Infow("relay workers started", "count", 5)
 
 	h := handler.NewPaymentHandler(svc, logger)
