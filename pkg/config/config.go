@@ -9,14 +9,14 @@ import (
 )
 
 type Config struct {
-	DB           DBConfig      `mapstructure:"db"`
-	Server       ServerConfig  `mapstructure:"server"`
-	Log          LogConfig     `mapstructure:"log"`
-	CurrencyAPI  CurrencyAPI   `mapstructure:"currency_api"`
-	Kafka        KafkaConfig   `mapstructure:"kafka"`
-	Redis        RedisConfig   `mapstructure:"redis"`
-	Cache        CacheConfig   `mapstructure:"cache"`
-	RelayService RelayService  `mapstructure:"relay_service"`
+	DB           DBConfig     `mapstructure:"db"`
+	Server       ServerConfig `mapstructure:"server"`
+	Log          LogConfig    `mapstructure:"log"`
+	CurrencyAPI  CurrencyAPI  `mapstructure:"currency_api"`
+	Kafka        KafkaConfig  `mapstructure:"kafka"`
+	Redis        RedisConfig  `mapstructure:"redis"`
+	Cache        CacheConfig  `mapstructure:"cache"`
+	RelayService RelayService `mapstructure:"relay_service"`
 }
 
 type RelayService struct {
