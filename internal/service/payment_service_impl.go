@@ -1,9 +1,12 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
+
 	"payments-api/internal/model"
 	"payments-api/internal/repository"
+	"payments-api/internal/storage"
 	"payments-api/pkg/currency"
 
 	"go.uber.org/zap"
@@ -11,17 +14,20 @@ import (
 
 type PaymentServiceImpl struct {
 	repo           repository.PaymentRepository
-	currencyClient *currency.Client
+	cache          storage.PaymentCache
+	currencyClient currency.Client
 	logger         *zap.SugaredLogger
 }
 
 func NewPaymentService(
 	repo repository.PaymentRepository,
-	currencyClient *currency.Client,
+	cache storage.PaymentCache,
+	currencyClient currency.Client,
 	logger *zap.SugaredLogger,
 ) *PaymentServiceImpl {
 	return &PaymentServiceImpl{
 		repo:           repo,
+		cache:          cache,
 		currencyClient: currencyClient,
 		logger:         logger,
 	}
@@ -52,6 +58,10 @@ func (s *PaymentServiceImpl) CreatePayment(p *model.Payment) error {
 			"error", err,
 		)
 		return err
+	}
+
+	if err := s.cache.SetPayment(context.Background(), p); err != nil {
+		s.logger.Warnw("failed to cache created payment", "payment_id", p.ID, "error", err)
 	}
 
 	s.logger.Infow("payment created successfully",

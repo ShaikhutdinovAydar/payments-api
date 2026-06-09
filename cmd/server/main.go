@@ -2,6 +2,12 @@ package main
 
 import (
 	"math/rand"
+	"net/http"
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"go.uber.org/zap"
+
 	"payments-api/internal/handler"
 	"payments-api/internal/repository"
 	"payments-api/internal/service"
@@ -12,9 +18,7 @@ import (
 	"payments-api/pkg/httpserver"
 	"payments-api/pkg/kafka"
 	"payments-api/pkg/logging"
-	"time"
-
-	"go.uber.org/zap"
+	"payments-api/pkg/metrics"
 )
 
 func main() {
@@ -97,12 +101,21 @@ func main() {
 		logger,
 	)
 	relay.StartWorkers(cfg.RelayService.Workers)
+
 	logger.Infow("relay workers started", "count", cfg.RelayService.Workers)
+
+	metrics.Init()
 
 	h := handler.NewPaymentHandler(svc, logger)
 	router := handler.NewRouter(h)
 
-	server := httpserver.New(router, httpserver.Config{
+	mux := http.NewServeMux()
+
+	mux.Handle("/metrics", promhttp.Handler())
+
+	mux.Handle("/", httpserver.MetricsMiddleware(router))
+
+	server := httpserver.New(mux, httpserver.Config{
 		Port: cfg.Server.Port,
 	}, logger)
 
