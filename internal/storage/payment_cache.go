@@ -1,3 +1,4 @@
+// Package storage
 package storage
 
 import (
@@ -19,6 +20,11 @@ type PaymentCache interface {
 	GetPayment(ctx context.Context, id int64) (*model.Payment, error)
 	SetPayment(ctx context.Context, payment *model.Payment) error
 	DeletePayment(ctx context.Context, id int64) error
+	Close() error
+}
+
+func (c *redisPaymentCache) Close() error {
+	return c.client.Close()
 }
 
 type redisPaymentCache struct {

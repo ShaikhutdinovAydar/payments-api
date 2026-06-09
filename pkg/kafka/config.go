@@ -1,3 +1,4 @@
+// Package kafka
 package kafka
 
 import (

@@ -1,3 +1,4 @@
+// Package currency
 package currency
 
 import (
@@ -15,7 +16,7 @@ type Client interface {
 }
 
 type httpClient struct {
-	baseUrl string
+	baseURL string
 	apiKey  string
 	logger  *zap.SugaredLogger
 	http    *http.Client
@@ -23,7 +24,7 @@ type httpClient struct {
 
 func NewClient(baseURL, apiKey string, logger *zap.SugaredLogger) Client {
 	return &httpClient{
-		baseUrl: baseURL,
+		baseURL: baseURL,
 		apiKey:  apiKey,
 		logger:  logger,
 		http: &http.Client{
@@ -39,7 +40,7 @@ type Response struct {
 
 func (c *httpClient) GetRate(base string, target string) (float64, error) {
 	url := fmt.Sprintf("%s/%s/latest/%s",
-		strings.TrimRight(c.baseUrl, "/"),
+		strings.TrimRight(c.baseURL, "/"),
 		c.apiKey,
 		base,
 	)
@@ -58,7 +59,9 @@ func (c *httpClient) GetRate(base string, target string) (float64, error) {
 		)
 		return 0, err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		c.logger.Errorw("currency API returned non-200",

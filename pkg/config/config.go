@@ -1,3 +1,4 @@
+// Package config
 package config
 
 import (
@@ -113,42 +114,29 @@ func Load() (*Config, error) {
 	if cfg.Cache.PaymentTTL == 0 {
 		cfg.Cache.PaymentTTL = 10 * time.Minute
 	}
-
-	if cfg.CurrencyAPI.APIKey == "" {
-		return nil, fmt.Errorf("CURRENCY_API_KEY is required")
+	required := []struct {
+		name string
+		val  string
+	}{
+		{"CURRENCY_API_KEY", cfg.CurrencyAPI.APIKey},
+		{"BASE_URL", cfg.CurrencyAPI.BaseURL},
+		{"DB_HOST", cfg.DB.Host},
+		{"DB_PORT", cfg.DB.Port},
+		{"DB_USERNAME", cfg.DB.User},
+		{"DB_PASSWORD", cfg.DB.Password},
+		{"DB_DBNAME", cfg.DB.DBName},
+		{"DB_MIGRATIONS_PATH", cfg.DB.MigrationsPath},
+		{"SERVER_PORT", cfg.Server.Port},
+		{"KAFKA_TOPIC", cfg.Kafka.Topic},
+		{"REDIS_ADDR", cfg.Redis.Addr},
 	}
-	if cfg.CurrencyAPI.BaseURL == "" {
-		return nil, fmt.Errorf("BASE_URL is required")
-	}
-	if cfg.DB.Host == "" {
-		return nil, fmt.Errorf("DB_HOST is required")
-	}
-	if cfg.DB.Port == "" {
-		return nil, fmt.Errorf("DB_PORT is required")
-	}
-	if cfg.DB.User == "" {
-		return nil, fmt.Errorf("DB_USERNAME is required")
-	}
-	if cfg.DB.Password == "" {
-		return nil, fmt.Errorf("DB_PASSWORD is required")
-	}
-	if cfg.DB.DBName == "" {
-		return nil, fmt.Errorf("DB_DBNAME is required")
-	}
-	if cfg.DB.MigrationsPath == "" {
-		return nil, fmt.Errorf("DB_MIGRATIONS_PATH is required")
-	}
-	if cfg.Server.Port == "" {
-		return nil, fmt.Errorf("SERVER_PORT is required")
+	for _, r := range required {
+		if r.val == "" {
+			return nil, fmt.Errorf("%s is required", r.name)
+		}
 	}
 	if len(cfg.Kafka.Brokers) == 0 || cfg.Kafka.Brokers[0] == "" {
 		return nil, fmt.Errorf("KAFKA_BROKERS is required")
-	}
-	if cfg.Kafka.Topic == "" {
-		return nil, fmt.Errorf("KAFKA_TOPIC is required")
-	}
-	if cfg.Redis.Addr == "" {
-		return nil, fmt.Errorf("REDIS_ADDR is required")
 	}
 
 	return &cfg, nil

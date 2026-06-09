@@ -22,6 +22,51 @@ func (_m *PaymentCache) EXPECT() *PaymentCache_Expecter {
 	return &PaymentCache_Expecter{mock: &_m.Mock}
 }
 
+// Close provides a mock function with no fields
+func (_m *PaymentCache) Close() error {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Close")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func() error); ok {
+		r0 = rf()
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// PaymentCache_Close_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Close'
+type PaymentCache_Close_Call struct {
+	*mock.Call
+}
+
+// Close is a helper method to define mock.On call
+func (_e *PaymentCache_Expecter) Close() *PaymentCache_Close_Call {
+	return &PaymentCache_Close_Call{Call: _e.mock.On("Close")}
+}
+
+func (_c *PaymentCache_Close_Call) Run(run func()) *PaymentCache_Close_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *PaymentCache_Close_Call) Return(_a0 error) *PaymentCache_Close_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *PaymentCache_Close_Call) RunAndReturn(run func() error) *PaymentCache_Close_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeletePayment provides a mock function with given fields: ctx, id
 func (_m *PaymentCache) DeletePayment(ctx context.Context, id int64) error {
 	ret := _m.Called(ctx, id)

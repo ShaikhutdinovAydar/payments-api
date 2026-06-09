@@ -1,11 +1,10 @@
+// Package httpserver
 package httpserver
 
 import (
 	"context"
+	"errors"
 	"net/http"
-	"os"
-	"os/signal"
-	"syscall"
 	"time"
 
 	"go.uber.org/zap"
@@ -32,33 +31,18 @@ func New(handler http.Handler, cfg Config, logger *zap.SugaredLogger) *Server {
 	}
 }
 
-func (s *Server) Run() {
-	serverErr := make(chan error, 1)
-
+func (s *Server) Start() <-chan error {
+	errCh := make(chan error, 1)
 	go func() {
 		s.logger.Infow("starting server", "addr", s.httpServer.Addr)
-		if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			serverErr <- err
+		if err := s.httpServer.ListenAndServe(); err != nil &&
+			!errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
 		}
 	}()
+	return errCh
+}
 
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-
-	select {
-	case err := <-serverErr:
-		s.logger.Fatalw("server failed", "error", err)
-
-	case sig := <-quit:
-		s.logger.Infow("shutting down server", "signal", sig.String())
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	if err := s.httpServer.Shutdown(ctx); err != nil {
-		s.logger.Errorw("shutdown error", "error", err)
-	} else {
-		s.logger.Infow("server stopped gracefully")
-	}
+func (s *Server) Shutdown(ctx context.Context) error {
+	return s.httpServer.Shutdown(ctx)
 }

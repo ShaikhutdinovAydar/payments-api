@@ -1,3 +1,4 @@
+// Package db предоставляет подключение к PostgreSQL и хелперы миграций.
 package db
 
 import "database/sql"
