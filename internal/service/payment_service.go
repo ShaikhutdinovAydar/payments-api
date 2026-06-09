@@ -1,8 +1,10 @@
+// Package service
 package service
 
 import (
 	"payments-api/internal/model"
 	"payments-api/internal/repository"
+	"payments-api/internal/storage"
 	"payments-api/pkg/currency"
 
 	"go.uber.org/zap"
@@ -21,8 +23,13 @@ type Service struct {
 	PaymentService
 }
 
-func NewService(repos *repository.Repository, currencyClient *currency.Client, logger *zap.SugaredLogger) *Service {
+func NewService(
+	repos *repository.Repository,
+	cache storage.PaymentCache,
+	currencyClient currency.Client,
+	logger *zap.SugaredLogger,
+) *Service {
 	return &Service{
-		PaymentService: NewPaymentService(repos.Payment, currencyClient, logger),
+		PaymentService: NewPaymentService(repos.Payment, cache, currencyClient, logger),
 	}
 }

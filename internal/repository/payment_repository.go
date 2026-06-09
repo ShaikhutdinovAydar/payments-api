@@ -1,8 +1,10 @@
+// Package repository for reposetory
 package repository
 
 import (
-	"payments-api/internal/model"
 	"time"
+
+	"payments-api/internal/model"
 )
 
 type PaymentRepository interface {

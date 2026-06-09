@@ -23,8 +23,6 @@ func NewPaymentPostgres(database db.DB, logger *zap.SugaredLogger) PaymentReposi
 	}
 }
 
-const defaultStatus = "pending"
-
 func (r *paymentPostgres) GetByID(id int64) (*model.Payment, error) {
 	var p model.Payment
 

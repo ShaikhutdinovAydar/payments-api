@@ -1,3 +1,4 @@
+// Package handler
 package handler
 
 import (
@@ -44,9 +45,7 @@ func (h *PaymentHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 
 	h.logger.Infow("payment created successfully", "payment_id", p.ID)
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(p)
+	h.writeJSON(w, http.StatusCreated, p)
 }
 
 func (h *PaymentHandler) GetAllPayments(w http.ResponseWriter, r *http.Request) {
@@ -59,8 +58,7 @@ func (h *PaymentHandler) GetAllPayments(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(payments)
+	h.writeJSON(w, http.StatusCreated, payments)
 }
 
 func (h *PaymentHandler) GetPayment(w http.ResponseWriter, r *http.Request) {
@@ -81,8 +79,7 @@ func (h *PaymentHandler) GetPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(payment)
+	h.writeJSON(w, http.StatusCreated, payment)
 }
 
 func (h *PaymentHandler) UpdatePayment(w http.ResponseWriter, r *http.Request) {
@@ -119,11 +116,9 @@ func (h *PaymentHandler) UpdatePayment(w http.ResponseWriter, r *http.Request) {
 
 	h.logger.Infow("payment updated successfully", "payment_id", id)
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(p)
+	h.writeJSON(w, http.StatusCreated, p)
 }
 
-// Удаление платежа
 func (h *PaymentHandler) DeletePayment(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
@@ -186,6 +181,5 @@ func (h *PaymentHandler) GetPaymentInCurrency(w http.ResponseWriter, r *http.Req
 		"target_currency":  currency,
 	}
 
-	json.NewEncoder(w).Encode(resp)
-
+	h.writeJSON(w, http.StatusCreated, resp)
 }

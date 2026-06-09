@@ -11,7 +11,9 @@ func (r *paymentPostgres) CreatePaymentWithOutbox(p *model.Payment, payload []by
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() {
+		_ = tx.Rollback()
+	}()
 
 	err = tx.QueryRow(`
 		INSERT INTO payments (user_id, amount, status)
@@ -38,7 +40,9 @@ func (r *paymentPostgres) LockPendingEvents(limit int) ([]model.OutboxEvent, err
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
+	defer func() {
+		_ = tx.Rollback()
+	}()
 
 	rows, err := tx.Query(`
 		UPDATE outbox_events
@@ -57,7 +61,10 @@ func (r *paymentPostgres) LockPendingEvents(limit int) ([]model.OutboxEvent, err
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+
+	defer func() {
+		_ = rows.Close()
+	}()
 
 	var events []model.OutboxEvent
 

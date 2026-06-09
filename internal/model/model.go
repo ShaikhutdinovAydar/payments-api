@@ -1,3 +1,4 @@
+// Package model содержит доменные модели платежей и outbox-событий.
 package model
 
 import "time"

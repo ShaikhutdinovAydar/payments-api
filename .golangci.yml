@@ -1,0 +1,67 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  # standard = errcheck, govet, ineffassign, staticcheck, unused
+  default: standard
+  enable:
+    # базовые (gosimple входит в staticcheck в v2)
+    - errcheck
+    - govet
+    - staticcheck
+    # стилевые и архитектурные
+    - revive
+    - gocritic
+    - gocyclo
+    # безопасность и утечки
+    - gosec
+    - bodyclose
+    - errname
+
+  settings:
+    gocyclo:
+      min-complexity: 15
+    revive:
+      rules:
+        - name: var-naming        
+        - name: context-as-argument
+        - name: error-return
+        - name: error-strings
+        - name: indent-error-flow
+        - name: exported
+          disabled: true          # не требуем док-комментарии на каждый экспорт
+    gosec:
+      excludes:
+        # G404: math/rand используется ТОЛЬКО для джиттера ретраев, не для крипто
+        - G404
+    staticcheck:
+      checks:
+        - all
+
+  exclusions:
+    rules:
+      # в тестах ослабляем строгие проверки
+      - path: _test\.go
+        linters:
+          - gosec
+          - gocyclo
+          - errcheck
+      # сгенерированные моки не наша зона ответственности
+      - path: internal/mocks/
+        linters:
+          - revive
+          - gocritic
+          - errcheck
+          - gosec
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - payments-api

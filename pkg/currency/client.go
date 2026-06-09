@@ -1,3 +1,4 @@
+// Package currency
 package currency
 
 import (
@@ -10,16 +11,20 @@ import (
 	"go.uber.org/zap"
 )
 
-type Client struct {
-	baseUrl string
+type Client interface {
+	GetRate(base string, target string) (float64, error)
+}
+
+type httpClient struct {
+	baseURL string
 	apiKey  string
 	logger  *zap.SugaredLogger
 	http    *http.Client
 }
 
-func NewClient(baseURL, apiKey string, logger *zap.SugaredLogger) *Client {
-	return &Client{
-		baseUrl: baseURL,
+func NewClient(baseURL, apiKey string, logger *zap.SugaredLogger) Client {
+	return &httpClient{
+		baseURL: baseURL,
 		apiKey:  apiKey,
 		logger:  logger,
 		http: &http.Client{
@@ -33,9 +38,9 @@ type Response struct {
 	Rates  map[string]float64 `json:"conversion_rates"`
 }
 
-func (c *Client) GetRate(base string, target string) (float64, error) {
+func (c *httpClient) GetRate(base string, target string) (float64, error) {
 	url := fmt.Sprintf("%s/%s/latest/%s",
-		strings.TrimRight(c.baseUrl, "/"),
+		strings.TrimRight(c.baseURL, "/"),
 		c.apiKey,
 		base,
 	)
@@ -54,9 +59,10 @@ func (c *Client) GetRate(base string, target string) (float64, error) {
 		)
 		return 0, err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
-	// 🔥 NEW: status check
 	if resp.StatusCode != http.StatusOK {
 		c.logger.Errorw("currency API returned non-200",
 			"url", url,
